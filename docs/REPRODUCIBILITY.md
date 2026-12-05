@@ -22,7 +22,7 @@ The [QSPR requirements](../environments/requirements-qsar.txt) pin PyTorch 2.5.1
 
 ## Predict and train a property model
 
-Predict the dielectric constant of ethyl octanoate with the archived communicative message-passing neural network (CMPNN), then try a one-epoch training check.
+Predict the dielectric constant of ethyl octanoate with the archived communicative message-passing neural network (CMPNN), then train a CMPNN using the standard configuration.
 
 ```bash
 python -m ester_oil predict --task dielectric_constant \
@@ -30,10 +30,10 @@ python -m ester_oil predict --task dielectric_constant \
   --smiles 'CCCCCCCC(=O)OCC' --output runs/dielectric-prediction.csv
 
 python -m ester_oil train --task dielectric_constant --model communicative_mpnn \
-  --data-root "$DATA_ROOT" --output runs/dielectric-smoke --smoke
+  --data-root "$DATA_ROOT" --output runs/dielectric-training
 ```
 
-For batch prediction, use `--input molecules.csv` instead of `--smiles` and include a `canonical_smiles` column. Omit `--smoke` for standard training. See the [experiment registry](../configs/experiments.json) for all 13 task and model combinations. Use fresh output paths when rerunning commands.
+For batch prediction, use `--input molecules.csv` instead of `--smiles` and include a `canonical_smiles` column. See the [experiment registry](../configs/experiments.json) for all 13 task and model combinations. Use fresh output paths when rerunning commands.
 
 ## Train the generator and run the search
 
@@ -51,5 +51,3 @@ python -m ester_oil design --config runs/design-config.json --output runs/design
 ```
 
 The [search template](../configs/design.json) specifies 30 generations of constrained NSGA-II. The objectives are to maximize flash point and minimize dynamic viscosity and dielectric constant. The search uses CMPNN for the dielectric objective and writes the final population and scores to `runs/design/diffusion_evo_opt.pkl`.
-
-See [validation results](VALIDATION.md) for the scope of the CPU smoke tests.
