@@ -26,6 +26,6 @@ The public generator-training corpus pairs the filtered PubChem structures with 
 | Dielectric constant | `property_value_si` is the dimensionless training target in the dielectric-constant table. |
 | Generator inputs | Structure CSVs use `smiles` or `SMILES`. The preparation command also accepts `canonical_smiles`. |
 
-Use `data_origin`, `source_name`, `source_doi_or_url`, and `notes` to trace individual observations. Not every record is a direct measurement. The Zenodo record lists CC BY 4.0 for the archive. See `properties/processed/source_registry.csv` for source-specific attribution and reuse terms.
+Use `data_origin`, `source_name`, `source_doi_or_url`, and `notes` to trace individual observations. The Zenodo record lists CC BY 4.0 for the archive. See `properties/processed/source_registry.csv` for source-specific attribution and reuse terms.
 
 See the [reproducibility guide](REPRODUCIBILITY.md) for installation and command examples.
