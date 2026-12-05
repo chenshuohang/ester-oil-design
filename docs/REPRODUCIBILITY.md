@@ -37,7 +37,7 @@ For batch prediction, use `--input molecules.csv` instead of `--smiles` and incl
 
 ## Train the generator and run the search
 
-The `all` stage prepares and splits the structures, trains an autoencoder (AE), encodes its training split, and trains a diffusion transformer (DiT). Use `--smoke` with a separate work directory to check the training pipeline with a small model and a small subset of the data.
+The `all` stage prepares and splits the structures, trains an autoencoder (AE), encodes its training split, and trains a diffusion transformer (DiT).
 
 ```bash
 python -m pip install -r environments/requirements-generation.txt
