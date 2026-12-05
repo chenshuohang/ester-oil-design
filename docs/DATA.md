@@ -14,7 +14,7 @@ Download `ester-oil-data-v1.0.0.tar.gz` from the [versioned Zenodo record](https
 
 The public generator-training corpus pairs the filtered PubChem structures with BRICS500 (507 seeds and 72,576 filtered structures), which is distinct from the BRICS subset reported in Methods 2.2 and Fig. 2 (161 seeds and 17,102 filtered structures).
 
-`table_schema.json` lists the columns and row counts for each CSV. `manifest.json` and `SHA256SUMS` document file integrity. The archive provides inputs for training the molecular generator, but does not include pretrained generator weights.
+`table_schema.json` lists the columns and row counts for each CSV.
 
 ## Key fields and units
 
