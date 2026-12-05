@@ -1,46 +1,55 @@
-# 复现范围、环境和方法变化
+# Reproducibility guide
 
-## 可以复现什么
+The public release supports property prediction, model training, and multi-objective search. Generator training uses the public PubChem and BRICS500 corpus described in the [data guide](DATA.md), so it does not reconstruct the manuscript's BRICS dataset.
 
-1. 从本包的输入表按固定种子和记录下来的划分运行 13 套 QSAR 训练。
-2. 加载随包原有 QSAR 权重进行性质预测。
-3. 从明确允许的结构 CSV 重建自编码器输入、训练 AE、编码训练结构、训练条件 DiT。
-4. 用训练所得生成模型和性质模型进行多目标搜索并导出候选。
+## Install and verify the data
 
-“可运行且可追踪”不等于跨硬件、依赖版本逐位相同，也不等于保证获得原论文完全相同的指标。每次训练保存输入哈希、实际配置、环境和划分。CPU 单线程下做了同一种子重复训练检查；GPU 浮点归约可能产生差异。
+Run the commands from the repository root with Python 3.11. Download `ester-oil-data-v1.0.0.tar.gz` from [Zenodo](https://doi.org/10.5281/zenodo.23915182) to that directory first.
 
-## 安装与硬件
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r environments/requirements-qsar.txt
+python -m pip install -e . --no-deps
 
-- 已验证 Python 3.11、CPU 单线程；直接依赖在 `environments/requirements-*.txt` 固定版本，实际安装环境的完整版本快照见 `environments/tested-environment.json`。
-- QSAR 的 PyTorch 可以用 CPU 或兼容 CUDA 的官方 wheel；选择 `--device cuda` 才使用 CUDA。
-- JAX 配置保留 0.4.28 / Flax 0.8.3。生成 CPU 测试设置 `JAX_PLATFORMS=cpu`。
-- CUDA 12 的 JAX 运行时可另装 `jax-cuda12-plugin==0.4.28` 和 `jax-cuda12-pjrt==0.4.28`；GPU 驱动与 CUDA 环境不由本包安装，本次未验证 GPU 运行。
-- 新仓默认单进程，不再假定存在 8 张 GPU。原训练入口保留分布式参数，但多节点运行没有在本次测试中验证。
+mkdir -p data
+tar -xzf ester-oil-data-v1.0.0.tar.gz -C data
+DATA_ROOT=data/ester-oil-data-v1.0.0
+python -m ester_oil verify-data --data-root "$DATA_ROOT"
+```
 
-正式 AE 和 DiT 网络远大于 smoke 小模型。完整语料准备会产生较多分子图文件，正式训练应按实际硬件容量设置 batch size。长时间训练不在本次整理中自动执行。
+The [QSPR requirements](../environments/requirements-qsar.txt) pin PyTorch 2.5.1 and RDKit 2023.9.6. The [generation requirements](../environments/requirements-generation.txt) also pin JAX and jaxlib 0.4.28 and Flax 0.8.3. See the [tested CPU environment](../environments/tested-environment.json) for the full version snapshot.
 
-## 明确的方法变化
+## Predict and train a property model
 
-- 清除服务器绝对路径，输入和输出由命令行绑定。
-- 保留原有 QSAR 训练超参数和划分实现；补记实际过滤后的索引及输入哈希。
-- 生成训练从允许的 PubChem + BRICS500 结构重新构建。按 canonical isomeric SMILES 去重，固定种子 90/10 划分；不复用历史混合训练列表。
-- 编码阶段仅使用 AE 训练子集；本版编码全部训练结构，不实施历史笔记本的“重构命中后再筛选”。
-- 条件和无条件 DiT 分支都读取这份允许训练结构的潜变量；无条件分支丢弃条件标签。此配比与历史额外预训练语料混合不同。
-- 条件标签仍为原实现的双键数、不饱和度、分子量、环数、logP 和可旋转键数；保留固定归一化范围以便模型接口一致。
-- 关闭 AE 的专用 Flash Attention 路径以便 CPU 和普通 JAX 使用；不是逐位重现旧 GPU kernel。
-- 修复条件数据加载器在批次端点相同时返回空批次的问题；训练结束始终保存 `params_final.pkl`，步数使用 int32。
-- 搜索固定使用本仓带约束的 NSGA-II。历史运行可能根据依赖环境选择 UNSGA3 或 NSGA-II，不能据本版实现倒推历史分支。
-- 解码器对未分配词表 ID 给出无效候选并使用现有回退流程，避免随机初始化模型产生未知 ID 时崩溃。
+Predict the dielectric constant of ethyl octanoate with the archived communicative message-passing neural network (CMPNN), then try a one-epoch training check.
 
-## 历史权重与排除数据
+```bash
+python -m ester_oil predict --task dielectric_constant \
+  --checkpoint "$DATA_ROOT/pretrained/qsar/dielectric_constant/communicative_mpnn.pt" \
+  --smiles 'CCCCCCCC(=O)OCC' --output runs/dielectric-prediction.csv
 
-13 个基线权重来自原有 `qsar/tasks/`，逐个核对训练数据路径和样本数，并检查与被排除目录的文件哈希不重复。历史动力黏度 directed 文件的内部 model_name 较笼统，预测器以保存的架构字段判断模型类型，不仅按文件名猜测。
+python -m ester_oil train --task dielectric_constant --model communicative_mpnn \
+  --data-root "$DATA_ROOT" --output runs/dielectric-smoke --smoke
+```
 
-未附带历史生成模型、混合索引或潜变量，因为无法从本地历史记录严格拆分其中的来源。不存在“只删文件夹但继续让脚本依赖该文件夹”的默认复现步骤。
+For batch prediction, use `--input molecules.csv` instead of `--smiles` and include a `canonical_smiles` column. Omit `--smoke` for standard training. See the [experiment registry](../configs/experiments.json) for all 13 task and model combinations. Use fresh output paths when rerunning commands.
 
-## 上游参考
+## Train the generator and run the search
 
-- [MolSculptor](https://github.com/egg5154/MolSculptor)：本地生成模型实现的上游。
-- [Zenodo 上传说明](https://help.zenodo.org/docs/deposit/create-new-upload/)：本地数据包后续上传入口与流程参考。
+The `all` stage prepares and splits the structures, trains an autoencoder (AE), encodes its training split, and trains a diffusion transformer (DiT). Use `--smoke` with a separate work directory to check the training pipeline with a small model and a small subset of the data.
 
-尚未生成 Zenodo DOI，尚未推送任何线上代码仓。
+```bash
+python -m pip install -r environments/requirements-generation.txt
+export JAX_PLATFORMS=cpu
+GEN_RUN=runs/generation
+python -m ester_oil.generation all --data-root "$DATA_ROOT" --work "$GEN_RUN"
+
+python scripts/make_design_config.py --generation-run "$GEN_RUN" \
+  --data-root "$DATA_ROOT" --output runs/design-config.json
+python -m ester_oil design --config runs/design-config.json --output runs/design
+```
+
+The [search template](../configs/design.json) specifies 30 generations of constrained NSGA-II. The objectives are to maximize flash point and minimize dynamic viscosity and dielectric constant. The search uses CMPNN for the dielectric objective and writes the final population and scores to `runs/design/diffusion_evo_opt.pkl`.
+
+See [validation results](VALIDATION.md) for the scope of the CPU smoke tests.

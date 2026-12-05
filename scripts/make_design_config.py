@@ -14,8 +14,9 @@ for key,path in [('vae_config_path','ae/config.pkl'),('vae_params_path','ae/para
     target=(args.generation_run/path).resolve()
     if not target.is_file():raise FileNotFoundError(target)
     c[key]=str(target)
-for objective,task,model in zip(c['qsar_objectives'],['flash_point','dynamic_viscosity','dielectric_constant'],['schnet','conditional_communicative_mpnn','schnet']):
-    target=(args.data_root/'pretrained/qsar'/task/(model+'.pt')).resolve()
+for objective in c['qsar_objectives']:
+    checkpoint = Path(objective['checkpoint']).relative_to('../data')
+    target = (args.data_root / checkpoint).resolve()
     if not target.is_file():raise FileNotFoundError(target)
     objective['checkpoint']=str(target)
 c['qsar_device']=args.device

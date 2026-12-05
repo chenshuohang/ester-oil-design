@@ -1,5 +1,5 @@
 {
-  "total_step": 10,
+  "total_step": 30,
   "npops": 128,
   "num_latent_tokens": 16,
   "eq_steps": 10,
@@ -51,7 +51,7 @@
     {
       "name": "Dielectric_Constant",
       "kind": "scalar",
-      "checkpoint": "../data/pretrained/qsar/dielectric_constant/schnet.pt",
+      "checkpoint": "../data/pretrained/qsar/dielectric_constant/communicative_mpnn.pt",
       "target_key": "property_value_si",
       "direction": "minimize"
     }
