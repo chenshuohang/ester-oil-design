@@ -50,7 +50,6 @@ Install the [generation dependencies](environments/requirements-generation.txt) 
 ## Data and documentation
 
 - [Data sources, input formats, and units](docs/DATA.md)
-- [Smoke-test results and validation scope](docs/VALIDATION.md)
 - [Third-party code and licensing](THIRD_PARTY_NOTICES.md)
 
 Cite the [versioned Zenodo record](https://doi.org/10.5281/zenodo.23915182) if you use the dataset.
